@@ -1,23 +1,30 @@
 import { cacheDriverName } from "@/server/redis";
-import { dbConnect } from "@/server/db";
+import { dbPing } from "@/server/db";
 
 export async function GET() {
-  let database = "down";
+  let database: "up" | "down" = "down";
+  let databaseError: string | undefined;
+
   try {
-    if (process.env.MONGODB_URI) {
-      await dbConnect();
-      database = "up";
-    }
-  } catch {
+    await dbPing();
+    database = "up";
+  } catch (error) {
     database = "down";
+    databaseError = error instanceof Error ? error.message : "Database unavailable";
   }
+
   const cache = cacheDriverName();
-  return Response.json({
-    ok: database === "up",
-    service: "smartstock",
-    database,
-    cache,
-    cacheShared: cache !== "memory" || process.env.NODE_ENV !== "production",
-    time: new Date().toISOString(),
-  });
+  const ok = database === "up";
+  return Response.json(
+    {
+      ok,
+      service: "smartstock",
+      database,
+      ...(databaseError ? { databaseError } : {}),
+      cache,
+      cacheShared: cache !== "memory" || process.env.NODE_ENV !== "production",
+      time: new Date().toISOString(),
+    },
+    { status: ok ? 200 : 503 },
+  );
 }

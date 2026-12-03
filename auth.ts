@@ -29,8 +29,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!email || !password) throw new LoginRejected("invalid");
         const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
         const limited = await rateLimit(`login:${clientKey(ip, email)}`, 8, 15 * 60);
-        if (!limited.ok) throw new LoginRejected("rate_limited");
-        await dbConnect();
+        if (!limited.ok) {
+          throw new LoginRejected(limited.degraded ? "service_unavailable" : "rate_limited");
+        }
+        try {
+          await dbConnect();
+        } catch (err) {
+          console.error("[auth] database connection failed:", err);
+          throw new LoginRejected("db_unavailable");
+        }
         const user = await User.findOne({ email });
         if (!user) throw new LoginRejected("invalid");
         if (user.lockedUntil && user.lockedUntil > new Date()) throw new LoginRejected("locked");
@@ -79,7 +86,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
+    jwt({ token, user, trigger, session }) {
       if (user) {
         token.uid = user.id;
         token.role = user.role;
@@ -88,6 +95,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.platformRole = user.platformRole;
         token.email = user.email;
         token.name = user.name;
+      }
+      if (trigger === "update" && session && typeof (session as { name?: string }).name === "string") {
+        token.name = (session as { name: string }).name;
       }
       return token;
     },

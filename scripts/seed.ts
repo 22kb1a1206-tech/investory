@@ -1,7 +1,14 @@
+import fs from "fs";
+import path from "path";
 import bcrypt from "bcryptjs";
 import { dbConnect } from "../server/db";
 import { Membership, Organization, User } from "../server/models";
 import { slugify } from "../lib/utils";
+
+const envLocalPath = path.resolve(process.cwd(), ".env.local");
+if (fs.existsSync(envLocalPath) && typeof process.loadEnvFile === "function") {
+  process.loadEnvFile(envLocalPath);
+}
 
 async function main() {
   const email = (process.env.SUPERADMIN_EMAIL || "admin@smartstock.local").toLowerCase();

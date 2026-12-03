@@ -135,9 +135,23 @@ export function Shell({ user, children }: { user: ShellUser; children: React.Rea
             </summary>
             <div className="absolute right-0 mt-2 w-56 rounded-xl border border-border bg-card p-3 text-sm shadow-lg">
               <p className="font-medium">{user.organizationName}</p>
-              <p className="text-muted">{user.email}</p>
-              <Link href="/settings?section=profile" className="mt-3 block">Profile</Link>
-              <button className="mt-2 text-danger" onClick={() => signOut({ callbackUrl: "/signin" })}>Log out</button>
+              <p className="truncate text-muted">{user.email}</p>
+              <Link
+                href="/settings?section=profile"
+                onClick={(event) => {
+                  const details = event.currentTarget.closest("details");
+                  if (details) details.open = false;
+                }}
+                className="mt-3 block rounded-md px-2 py-1.5 hover:bg-black/5 dark:hover:bg-white/10"
+              >
+                Profile
+              </Link>
+              <button
+                className="mt-1 w-full rounded-md px-2 py-1.5 text-left text-danger hover:bg-red-50 dark:hover:bg-red-950/30"
+                onClick={() => signOut({ callbackUrl: "/signin" })}
+              >
+                Log out
+              </button>
             </div>
           </details>
         </header>

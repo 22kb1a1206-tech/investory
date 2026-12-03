@@ -9,7 +9,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <SessionProvider>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
         {children}
-        <Toaster richColors position="top-right" />
+        <Toaster
+          richColors
+          closeButton
+          position="top-right"
+          duration={4500}
+          toastOptions={{
+            className: "font-sans text-sm shadow-lg",
+          }}
+        />
       </ThemeProvider>
     </SessionProvider>
   );

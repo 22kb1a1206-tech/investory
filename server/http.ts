@@ -16,7 +16,12 @@ export async function actorFromSession(permission?: Permission) {
   if (permission && !hasPermission(user.role, permission, user.platformRole)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  await dbConnect();
+  try {
+    await dbConnect();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Database unavailable";
+    return NextResponse.json({ error: message }, { status: 503 });
+  }
   const actor: Actor = {
     userId: user.id,
     email: user.email,
@@ -49,9 +54,25 @@ export function jsonError(error: unknown) {
   }
   const message = error instanceof Error ? error.message : "Unexpected error";
   const explicit = (error as { status?: number }).status;
-  const status = explicit ?? (message === "Forbidden" ? 403 : /not found/i.test(message) ? 404 : /already|insufficient|cannot|duplicate|confirm/i.test(message) ? 409 : 400);
+  const isDbError =
+    error instanceof Error &&
+    (error.name.includes("Mongo") || /MONGODB_URI|Database connection|ECONNREFUSED|ENOTFOUND|ServerSelectionError/i.test(message));
+  const status =
+    explicit ??
+    (isDbError
+      ? 503
+      : message === "Forbidden"
+        ? 403
+        : /not found/i.test(message)
+          ? 404
+          : /already|insufficient|cannot|duplicate|confirm/i.test(message)
+            ? 409
+            : 400);
   if (status >= 500) console.error(error);
-  return NextResponse.json({ error: status >= 500 ? "Internal error" : message }, { status });
+  return NextResponse.json(
+    { error: status === 503 ? message : status >= 500 ? "Internal error" : message },
+    { status },
+  );
 }
 
 export async function limitRequest(request: Request, bucket: string, limit = 60, windowSeconds = 60) {
