@@ -1,17 +1,8 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Externalize server‑only packages so they aren't bundled for the client
+  serverExternalPackages: ['mongoose', 'bcryptjs', 'exceljs', 'bullmq', 'ioredis'],
 };
 
-export default nextConfig;
+module.exports = nextConfig;
+
